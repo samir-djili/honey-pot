@@ -1,0 +1,55 @@
+#cloud-config
+hostname: hp-high-int
+manage_etc_hosts: true
+users:
+  - name: hpuser
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: true
+    ssh_authorized_keys:
+      - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDemoPLACEHOLDER honeypot@local
+  - name: dbbackup
+    lock_passwd: true
+    shell: /usr/sbin/nologin
+  - name: netmaint
+    lock_passwd: true
+    shell: /usr/sbin/nologin
+ssh_pwauth: false
+package_update: true
+packages:
+  - curl
+  - nftables
+  - python3
+write_files:
+  - path: /home/hpuser/configs/app.conf
+    content: |
+      [service]
+      api_key = 00000000-DEAD-BEEF-FAKE-KEY
+      endpoint = internal-cache.local
+  - path: /home/hpuser/logs/access.log
+    content: |
+      2025-01-01 00:00:00 GET /health 200 -
+      2025-01-01 00:10:00 GET /admin 403 -
+  - path: /etc/systemd/system/hp-agent.service
+    content: |
+      [Unit]
+      Description=Honeypot telemetry agent (placeholder)
+      After=network.target
+
+      [Service]
+      Type=simple
+      ExecStart=/usr/bin/python3 /opt/hp/agent.py
+      Restart=on-failure
+      NoNewPrivileges=yes
+
+      [Install]
+      WantedBy=multi-user.target
+runcmd:
+  - [ bash, -c, 'echo "Setting firewall"' ]
+  - [ bash, -c, 'nft add table inet filter; nft add chain inet filter output { type filter hook output priority 0; policy drop; }' ]
+  - [ bash, -c, 'nft add rule inet filter output ct state established,related accept' ]
+  - [ bash, -c, 'nft add rule inet filter output ip daddr 198.51.100.10 tcp dport 443 accept' ]
+  - [ systemctl, enable, hp-agent.service ]
+  - [ systemctl, daemon-reload ]
+final_message: "High-interaction honeypot instance is ready"

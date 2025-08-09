@@ -1,0 +1,34 @@
+version: "3.9"
+services:
+  http-facade:
+    build: ./http-facade
+    image: honeypot/http-facade:dev
+    environment:
+      SENSOR_ID: hp-http-1
+    ports:
+      - "8080:8000"
+    read_only: true
+    restart: unless-stopped
+
+  ssh-banner:
+    build: ./ssh-banner
+    image: honeypot/ssh-banner:dev
+    environment:
+      SENSOR_ID: hp-ssh-1
+    ports:
+      - "2222:2222"
+    read_only: true
+    restart: unless-stopped
+
+  db-handshake:
+    build: ./db-handshake
+    image: honeypot/db-handshake:dev
+    environment:
+      SENSOR_ID: hp-db-1
+      HP_MYSQL_PORT: 3306
+      HP_PG_PORT: 5432
+    ports:
+      - "3306:3306"
+      - "5432:5432"
+    read_only: true
+    restart: unless-stopped

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/honeypot/event-schema.json",
+  "title": "HoneypotEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id", "timestamp_utc", "sensor_id", "src_ip", "dst_port", "protocol", "activity_type", "outcome"
+  ],
+  "properties": {
+  "event_id": {"type": "string", "pattern": "^[A-Fa-f0-9-]{16,64}$"},
+    "timestamp_utc": {"type": "string", "format": "date-time"},
+    "sensor_id": {"type": "string", "maxLength": 64},
+    "src_ip": {"type": "string"},
+    "src_port": {"type": "integer", "minimum": 0, "maximum": 65535},
+    "dst_port": {"type": "integer", "minimum": 0, "maximum": 65535},
+    "protocol": {"type": "string", "enum": ["ssh", "http", "https", "ftp", "smb", "telnet", "db", "other"]},
+    "interaction_level": {"type": "string", "enum": ["low", "medium", "high"]},
+    "activity_type": {"type": "string", "enum": [
+      "connection_start", "connection_end", "auth_attempt", "http_request", "command_attempt", "file_access", "error"
+    ]},
+    "outcome": {"type": "string", "enum": ["success", "failure", "n/a"]},
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "username": {"type": "string", "maxLength": 64},
+        "method": {"type": "string", "maxLength": 32},
+        "success": {"type": "boolean"}
+      }
+    },
+    "http": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": {"type": "string", "maxLength": 255},
+        "path": {"type": "string", "maxLength": 1024},
+        "method": {"type": "string", "maxLength": 16},
+        "status_code": {"type": "integer", "minimum": 100, "maximum": 599},
+        "user_agent_hash": {"type": "string", "pattern": "^[A-Fa-f0-9]{8,64}$"}
+      }
+    },
+    "command": {
+      "type": "object",
+      "properties": {
+        "tokenized": {"type": "array", "items": {"type": "string", "maxLength": 32}, "maxItems": 32}
+      },
+      "additionalProperties": false
+    },
+    "file": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "maxLength": 255},
+        "size_guess": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "enrich": {
+      "type": "object",
+      "properties": {
+        "geo_cc": {"type": "string", "pattern": "^[A-Z]{2}$"},
+        "asn": {"type": "integer", "minimum": 0},
+        "threat_feed_hits": {"type": "array", "items": {"type": "string", "maxLength": 64}, "maxItems": 16}
+      },
+      "additionalProperties": false
+    },
+    "correlation": {
+      "type": "object",
+      "properties": {
+  "session_id": {"type": "string", "pattern": "^[A-Fa-f0-9-]{8,64}$"},
+  "parent_event_id": {"type": "string", "pattern": "^[A-Fa-f0-9-]{8,64}$"}
+      },
+      "additionalProperties": false
+    }
+  }
+}
